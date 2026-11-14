@@ -30,6 +30,7 @@ runs:
   using: composite
   steps:
     - id: setup
+      name: Set up devopsy
       shell: sh
       env:
         INPUT_SSH_KEY: ${{ inputs.ssh-key }}

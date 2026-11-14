@@ -23,6 +23,7 @@ while [ $# -gt 0 ]; do
 done
 cat >"$out" <<'INSTALL'
 #!/bin/sh
+echo "install PATH=$PATH" >>"$LOG"
 cat >"$DEVOPSY_INSTALL_DIR/devopsy" <<'DEVOPSY'
 #!/bin/sh
 echo "devopsy $*" >>"$LOG"
@@ -107,6 +108,8 @@ has "$d/env" "DEVOPSY_SERVER=devopsy@vm1:5369"
 has "$d/env" "SSH_AUTH_SOCK=$d/tmp/devopsy-action/agent.sock"
 has "$d/env" "SSH_AGENT_PID=4242"
 has "$d/path" "$d/tmp/devopsy-action/bin"
+# On the PATH as install.sh runs, which otherwise says it is not.
+has "$d/log" "install PATH=$d/tmp/devopsy-action/bin:"
 has "$d/output" "version=0.70.0"
 [ "$(stat -c %a "$d/home/.ssh" 2>/dev/null || stat -f %Lp "$d/home/.ssh")" = 700 ] || fail ".ssh is not 700"
 

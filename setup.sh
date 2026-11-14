@@ -72,10 +72,12 @@ mkdir -p "$bin"
 
 # devopsy, into the run's own temporary directory: nothing of it stays on
 # a self-hosted runner, and --match-server-version can replace it there.
-curl -fsSL --retry 3 -o "$tmp/install.sh" "$url" || die "could not download $url"
-DEVOPSY_INSTALL_DIR=$bin sh "$tmp/install.sh" || die "devopsy's install.sh failed"
+# On the PATH first, for this step and the next ones: install.sh would
+# say it is not.
 PATH=$bin:$PATH
 echo "$bin" >>"$GITHUB_PATH"
+curl -fsSL --retry 3 -o "$tmp/install.sh" "$url" || die "could not download $url"
+DEVOPSY_INSTALL_DIR=$bin sh "$tmp/install.sh" || die "devopsy's install.sh failed"
 
 # The server's host keys. Hashed (-H): a line names no host, so it can
 # be pasted from a log that masks the server's secret.
