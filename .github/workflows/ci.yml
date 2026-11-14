@@ -15,7 +15,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Test
         run: sh test/setup_test.sh
       - name: Shellcheck
@@ -33,7 +33,7 @@ jobs:
       SERVER_VERSION: 0.69.0
       SERVER: devopsy@127.0.0.1:2222
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Server
         id: server

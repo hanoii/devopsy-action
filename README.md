@@ -8,7 +8,7 @@ version the server runs.
 
 ```yaml
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v5
   - uses: hanoii/devopsy-action@main
     with:
       ssh-key: ${{ secrets.DEVOPSY_SSH_KEY }}
