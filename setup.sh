@@ -138,6 +138,7 @@ fi
 # The server alone is @<server>: in every form, a port's or IPv6's
 # included.
 if [ "$match" = true ]; then
+	echo "matching devopsy to the version the server runs (match-server-version)"
 	devopsy "@$server:" --match-server-version
 fi
 

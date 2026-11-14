@@ -104,6 +104,7 @@ lacks "$d/added" "$cr"
 has "$d/log" "curl -fsSL --retry 3 -o $d/tmp/devopsy-action/install.sh https://raw.githubusercontent.com/hanoii/devopsy-cli/main/install.sh"
 has "$d/log" "ssh-agent -s -a $d/tmp/devopsy-action/agent.sock"
 has "$d/log" "devopsy @devopsy@vm1:5369: --match-server-version"
+has "$d/out" "matching devopsy to the version the server runs (match-server-version)"
 has "$d/env" "DEVOPSY_SERVER=devopsy@vm1:5369"
 has "$d/env" "SSH_AUTH_SOCK=$d/tmp/devopsy-action/agent.sock"
 has "$d/env" "SSH_AGENT_PID=4242"
@@ -147,6 +148,7 @@ has "$d/out" "::error title=devopsy-action::ssh-keyscan got no host key from the
 # match-server-version false: the latest kept.
 run no-match 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS=x INPUT_MATCH_SERVER_VERSION=false
 lacks "$d/log" --match-server-version
+lacks "$d/out" matching
 has "$d/output" "version=0.70.0"
 
 # A key ssh-add refuses: its error in the message, no environment
