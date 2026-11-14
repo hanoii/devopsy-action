@@ -101,6 +101,11 @@ devopsy-action is a GitHub Action that sets up a job to run [devopsy](https://gi
 - CI (`ci.yml`) runs the test on Linux and macOS, shellcheck, and the e2e job: the action itself, through `uses: ./`, against `test/sshd` in a container.
 - A change to how the action reaches the server (the agent, known hosts, matching) is also run against `test/sshd` before its commit, since the fakes stand in for ssh.
 
+## Releasing
+
+- Tag `vX.Y.Z` on `main`, move `vX` onto it (`git tag -f vX`, `git push -f origin vX`) and make its GitHub release from the tag: workflows use `@vX`, and a tag left behind gives them the old action.
+- A change that breaks a workflow using the action (an input removed or renamed, a default changed) is a new major version, `vX+1`: `@vX` must keep working for everyone on it.
+
 ## Histories
 
 The root's sections have `internals/rules.history.md`, read as Workflow's Docs says.

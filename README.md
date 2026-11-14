@@ -9,7 +9,7 @@ version the server runs.
 ```yaml
 steps:
   - uses: actions/checkout@v5
-  - uses: hanoii/devopsy-action@main
+  - uses: hanoii/devopsy-action@v1
     with:
       ssh-key: ${{ secrets.DEVOPSY_SSH_KEY }}
       server: ${{ secrets.DEVOPSY_SERVER }}
@@ -17,7 +17,8 @@ steps:
   - run: devopsy @prod --release --yes
 ```
 
-It runs on Linux and macOS runners.
+It runs on Linux and macOS runners. `@v1` follows every 1.x release;
+`@v1.0.0` or a commit's sha pins one.
 
 ## Inputs
 
