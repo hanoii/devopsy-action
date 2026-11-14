@@ -1,0 +1,101 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test
+        run: sh test/setup_test.sh
+      - name: Shellcheck
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -s sh \
+            setup.sh test/setup_test.sh test/sshd/entrypoint.sh
+
+  # The action itself, against a server in a container: sshd and an older
+  # devopsy, which --match-server-version brings the runner's to.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SERVER_VERSION: 0.69.0
+      SERVER: devopsy@127.0.0.1:2222
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Server
+        id: server
+        run: |
+          docker build -q -t devopsy-action-sshd --build-arg DEVOPSY_VERSION="v$SERVER_VERSION" test/sshd
+          ssh-keygen -q -t ed25519 -N '' -C devopsy-action-e2e -f "$RUNNER_TEMP/key"
+          docker run -d --name vm1 -p 2222:2222 -e AUTHORIZED_KEY="$(cat "$RUNNER_TEMP/key.pub")" devopsy-action-sshd
+          i=0
+          until ssh-keyscan -p 2222 127.0.0.1 >"$RUNNER_TEMP/known_hosts" 2>/dev/null && [ -s "$RUNNER_TEMP/known_hosts" ]; do
+            i=$((i + 1))
+            [ "$i" -lt 100 ] || { docker logs vm1; exit 1; }
+            sleep 0.1
+          done
+          {
+            echo "known<<EOF"
+            cat "$RUNNER_TEMP/known_hosts"
+            echo EOF
+            echo "key<<EOF"
+            cat "$RUNNER_TEMP/key"
+            echo EOF
+          } >>"$GITHUB_OUTPUT"
+
+      # Empty known-hosts: fails, nothing trusted.
+      - name: Empty known-hosts
+        id: empty
+        continue-on-error: true
+        uses: ./
+        with:
+          ssh-key: ${{ steps.server.outputs.key }}
+          server: ${{ env.SERVER }}
+      - name: Empty known-hosts failed
+        run: |
+          [ "${{ steps.empty.outcome }}" = failure ]
+          ! ssh-keygen -F '[127.0.0.1]:2222'
+
+      # false, without matching: the latest, the keys accepted.
+      - name: Accept and keep the latest
+        id: latest
+        uses: ./
+        with:
+          ssh-key: ${{ steps.server.outputs.key }}
+          server: ${{ env.SERVER }}
+          known-hosts: false
+          match-server-version: false
+      - name: The latest kept
+        run: |
+          [ "${{ steps.latest.outputs.version }}" != "$SERVER_VERSION" ]
+          ssh-keygen -F '[127.0.0.1]:2222'
+          ssh-keygen -R '[127.0.0.1]:2222'
+
+      # The keys given and the version matched; the next steps find
+      # devopsy, the key and the server.
+      - name: Match
+        id: match
+        uses: ./
+        with:
+          ssh-key: ${{ steps.server.outputs.key }}
+          server: ${{ env.SERVER }}
+          known-hosts: ${{ steps.server.outputs.known }}
+      - name: The server's version, for the next steps
+        run: |
+          [ "${{ steps.match.outputs.version }}" = "$SERVER_VERSION" ]
+          devopsy --version | grep -qx "devopsy $SERVER_VERSION"
+          [ "$DEVOPSY_SERVER" = "$SERVER" ]
+          ssh -o BatchMode=yes -p 2222 devopsy@127.0.0.1 devopsy --version | grep -qx "devopsy $SERVER_VERSION"
