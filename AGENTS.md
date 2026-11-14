@@ -1,6 +1,6 @@
 # AGENTS.md
 
-devopsy-action is a GitHub Action for jobs that run [devopsy](https://github.com/hanoii/devopsy-cli) against a server. `README.md` is how to use it, kept in step with every change; how a file works is in its comments.
+devopsy-action is a GitHub Action that sets up a job to run [devopsy](https://github.com/hanoii/devopsy-cli) against a server: devopsy installed, the server's host keys trusted, a key in an ssh-agent, `DEVOPSY_SERVER` exported and the server's devopsy version matched. `README.md` is how to use it, kept in step with every change; how a file works is in its comments.
 
 ## Workflow
 
@@ -77,3 +77,30 @@ devopsy-action is a GitHub Action for jobs that run [devopsy](https://github.com
 - Each fact has one home, and other docs link to it rather than repeat it: two copies drift apart.
 - A README or doc rewritten (for example reworded, split or moved) gets a fact review against the old text and a separate tone review, told nothing of the changes and reading only for prose that sounds generated: a rewording changes facts its author misses.
 
+## Layout
+
+- `action.yml` is a composite action with one step, `setup.sh`, its inputs passed as `INPUT_*` variables.
+- `setup.sh` is POSIX `sh`, run on Linux and macOS runners.
+- `test/setup_test.sh` runs `setup.sh` against fakes; `test/sshd/` is the e2e job's server, sshd and an older devopsy.
+
+## Rules
+
+- Every input is checked before anything is downloaded or written: a refused input leaves the runner as it was.
+- `known-hosts` empty fails with the scanned keys and their fingerprints in the log and the job's summary, and `false` accepts them with a warning on every run: an unchecked host key is never the default, and skipping the check stays visible in the workflow and its runs.
+- Scanned host keys are hashed (`ssh-keyscan -H`): a server kept in a secret is masked in the log, and an unhashed line would hold it.
+- devopsy, the agent's socket and the action's files go in `$RUNNER_TEMP`; only `~/.ssh/known_hosts` is written outside it: a self-hosted runner keeps nothing else.
+- The key lives in an ssh-agent, never in a file.
+- The action only sets the job up; what a workflow does with devopsy (releases, URLs, comments) is the workflow's.
+- devopsy comes from devopsy-cli's `install.sh`, from its `main`.
+- The server alone is addressed as `@<server>:`: it is the one form every server's address takes, a port's and IPv6's included.
+- A message is an annotation (`say`, `die`), one line each.
+
+## Checks
+
+- `sh test/setup_test.sh`, on macOS and in Linux's dash and busybox (`docker run --rm -v "$PWD:/src:ro" -w /src debian:trixie-slim sh test/setup_test.sh`, then `busybox:1.37`), and `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -s sh setup.sh test/setup_test.sh test/sshd/entrypoint.sh`.
+- CI (`ci.yml`) runs the test on Linux and macOS, shellcheck, and the e2e job: the action itself, through `uses: ./`, against `test/sshd` in a container.
+- A change to how the action reaches the server (the agent, known hosts, matching) is also run against `test/sshd` before its commit, since the fakes stand in for ssh.
+
+## Histories
+
+The root's sections have `internals/rules.history.md`, read as Workflow's Docs says.

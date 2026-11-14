@@ -1,0 +1,39 @@
+name: Set up devopsy
+description: Installs devopsy, sets up SSH to a devopsy server and makes the installed devopsy the server's version
+author: hanoii
+branding:
+  icon: server
+  color: blue
+
+inputs:
+  ssh-key:
+    description: A private key, without a passphrase, that the server's deploy user accepts (for example one added with devopsy's --ssh-keys add --restricted)
+    required: true
+  server:
+    description: The server, as devopsy takes it, [<user>@]<host>[:<port>] (for example devopsy@vm1:5369); exported as DEVOPSY_SERVER
+    required: true
+  known-hosts:
+    description: The server's host keys, ssh-keyscan's lines; empty fails and lists the lines to set, false accepts whatever answers, with a warning
+    required: false
+    default: ""
+  match-server-version:
+    description: Make the installed devopsy the server's version (--match-server-version); false keeps the latest
+    required: false
+    default: "true"
+
+outputs:
+  version:
+    description: The devopsy version installed, for example 0.70.0
+    value: ${{ steps.setup.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: setup
+      shell: sh
+      env:
+        INPUT_SSH_KEY: ${{ inputs.ssh-key }}
+        INPUT_SERVER: ${{ inputs.server }}
+        INPUT_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        INPUT_MATCH_SERVER_VERSION: ${{ inputs.match-server-version }}
+      run: sh "$GITHUB_ACTION_PATH/setup.sh"
