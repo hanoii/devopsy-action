@@ -26,7 +26,7 @@ cat >"$out" <<'INSTALL'
 echo "install PATH=$PATH" >>"$LOG"
 cat >"$DEVOPSY_INSTALL_DIR/devopsy" <<'DEVOPSY'
 #!/bin/sh
-echo "devopsy $*" >>"$LOG"
+echo "devopsy $*${DEVOPSY_SAFE_PROJECTS:+ safe=$DEVOPSY_SAFE_PROJECTS}" >>"$LOG"
 [ "$1" = --version ] && echo "devopsy 0.70.0" && echo "commit abc"
 exit 0
 DEVOPSY
@@ -137,11 +137,13 @@ done
 
 # A job in a container, root over the runner user's checkout: the
 # workspace named safe for devopsy, which refuses a .devopsy/ of another
-# owner; a job as the checkout's owner names nothing.
+# owner, for the job's later steps and for the action's own match; a job
+# as the checkout's owner names nothing.
 mkdir -p "$work/ws"
 [ "$(id -u)" != 0 ] || chown 1001 "$work/ws"
 run container 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS="vm1 ssh-ed25519 AAAAone" GITHUB_WORKSPACE="$work/ws" FAKE_UID=0
 has "$d/env" "DEVOPSY_SAFE_PROJECTS=$work/ws"
+has "$d/log" "devopsy @vm1: --match-server-version safe=$work/ws"
 run runner 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS="vm1 ssh-ed25519 AAAAone" GITHUB_WORKSPACE="$work/ws" FAKE_UID=1001
 lacks "$d/env" DEVOPSY_SAFE_PROJECTS
 

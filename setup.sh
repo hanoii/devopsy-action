@@ -142,7 +142,10 @@ ws=${GITHUB_WORKSPACE:-}
 if [ -n "$ws" ] && [ -d "$ws" ] && [ "$(id -u)" = 0 ]; then
 	owner=$(stat -c %u -- "$ws" 2>/dev/null || stat -f %u -- "$ws")
 	if [ "$owner" != 0 ]; then
-		echo "DEVOPSY_SAFE_PROJECTS=${DEVOPSY_SAFE_PROJECTS:+$DEVOPSY_SAFE_PROJECTS:}$ws" >>"$GITHUB_ENV"
+		# Here too: the match below runs devopsy in the workspace.
+		DEVOPSY_SAFE_PROJECTS=${DEVOPSY_SAFE_PROJECTS:+$DEVOPSY_SAFE_PROJECTS:}$ws
+		export DEVOPSY_SAFE_PROJECTS
+		echo "DEVOPSY_SAFE_PROJECTS=$DEVOPSY_SAFE_PROJECTS" >>"$GITHUB_ENV"
 	fi
 fi
 
