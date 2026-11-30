@@ -49,6 +49,12 @@ cat >"$fakes/ssh-agent" <<'EOF'
 echo "ssh-agent $*" >>"$LOG"
 echo "SSH_AUTH_SOCK=$3; export SSH_AUTH_SOCK; SSH_AGENT_PID=4242; export SSH_AGENT_PID; echo Agent pid 4242;"
 EOF
+# id -u says FAKE_UID when set: the job's user, root in a container.
+cat >"$fakes/id" <<'EOF'
+#!/bin/sh
+[ "$1" = -u ] && [ -n "${FAKE_UID:-}" ] && { echo "$FAKE_UID"; exit 0; }
+PATH=/usr/bin:/bin exec id "$@"
+EOF
 cat >"$fakes/ssh-add" <<'EOF'
 #!/bin/sh
 cat >"$ADDED"
@@ -128,6 +134,16 @@ for form in "vm1|-p 22 vm1" "devopsy@vm1|-p 22 vm1" "devopsy@vm1:5369|-p 5369 vm
 	lacks "$d/home/.ssh/known_hosts" "#"
 	has "$d/out" "::warning title=devopsy-action::known-hosts is false: the host keys that answered were accepted unchecked (ED25519 SHA256:fake)"
 done
+
+# A job in a container, root over the runner user's checkout: the
+# workspace named safe for devopsy, which refuses a .devopsy/ of another
+# owner; a job as the checkout's owner names nothing.
+mkdir -p "$work/ws"
+[ "$(id -u)" != 0 ] || chown 1001 "$work/ws"
+run container 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS="vm1 ssh-ed25519 AAAAone" GITHUB_WORKSPACE="$work/ws" FAKE_UID=0
+has "$d/env" "DEVOPSY_SAFE_PROJECTS=$work/ws"
+run runner 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS="vm1 ssh-ed25519 AAAAone" GITHUB_WORKSPACE="$work/ws" FAKE_UID=1001
+lacks "$d/env" DEVOPSY_SAFE_PROJECTS
 
 # Empty: fails before the agent and the match, with the scanned lines in
 # the log and the job's summary, nothing trusted.
