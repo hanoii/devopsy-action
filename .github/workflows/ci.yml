@@ -24,13 +24,14 @@ jobs:
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -s sh \
             setup.sh test/setup_test.sh test/sshd/entrypoint.sh
 
-  # The action itself, against a server in a container: sshd and an older
-  # devopsy, which --match-server-version brings the runner's to.
+  # The action itself, against a server in a container: sshd and the
+  # oldest devopsy a match goes back to (devopsy's matchFloor), which
+  # --match-server-version brings the runner's to.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SERVER_VERSION: 0.69.0
+      SERVER_VERSION: 0.83.0
       SERVER: devopsy@127.0.0.1:2222
     steps:
       - uses: actions/checkout@v5
@@ -79,8 +80,10 @@ jobs:
           known-hosts: false
           match-server-version: false
       - name: The latest kept
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [ "${{ steps.latest.outputs.version }}" != "$SERVER_VERSION" ]
+          [ "v${{ steps.latest.outputs.version }}" = "$(gh release view -R hanoii/devopsy-cli --json tagName -q .tagName)" ]
           ssh-keygen -F '[127.0.0.1]:2222'
           ssh-keygen -R '[127.0.0.1]:2222'
 
