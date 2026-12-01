@@ -78,9 +78,6 @@ follows.
 - `SSH_AUTH_SOCK` and `SSH_AGENT_PID` point at the agent holding the key,
   until the job ends.
 - `~/.ssh/known_hosts` holds the server's host keys.
-- In a job that runs in a `container:`, as root over the runner user's
-  checkout, `DEVOPSY_SAFE_PROJECTS` names `GITHUB_WORKSPACE`: devopsy
-  runs a project only of its own user or root unless it is named there.
 - The output `version` is the devopsy version installed (for example
   `0.70.0`).
 
