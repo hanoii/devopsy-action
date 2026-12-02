@@ -93,6 +93,7 @@ lacks() {
 # server alone; the version an output.
 cr=$(printf '\r')
 run given 0 INPUT_SERVER=devopsy@vm1:5369 \
+	GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=example/app GITHUB_RUN_ID=42 \
 	INPUT_KNOWN_HOSTS="[vm1]:5369 ssh-ed25519 AAAAone$cr
 [vm1]:5369 ssh-rsa AAAAtwo$cr" INPUT_SSH_KEY="-----KEY-----$cr"
 has "$d/home/.ssh/known_hosts" "[vm1]:5369 ssh-ed25519 AAAAone"
@@ -106,6 +107,7 @@ has "$d/log" "ssh-agent -s -a $d/tmp/devopsy-action/agent.sock"
 has "$d/log" "devopsy @devopsy@vm1:5369: --match-server-version"
 has "$d/out" "matching devopsy to the version the server runs (match-server-version)"
 has "$d/env" "DEVOPSY_SERVER=devopsy@vm1:5369"
+has "$d/env" "DEVOPSY_RUN_URL=https://github.com/example/app/actions/runs/42"
 has "$d/env" "SSH_AUTH_SOCK=$d/tmp/devopsy-action/agent.sock"
 has "$d/env" "SSH_AGENT_PID=4242"
 has "$d/path" "$d/tmp/devopsy-action/bin"
@@ -145,11 +147,13 @@ run no-keys 1 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS=false FAKE_NO_KEYS=1
 has "$d/out" "::error title=devopsy-action::ssh-keyscan got no host key from the server (port 22)"
 [ ! -e "$d/home/.ssh/known_hosts" ] || fail "known_hosts written"
 
-# match-server-version false: the latest kept.
+# match-server-version false: the latest kept. A runner that names no run
+# exports no run's URL.
 run no-match 0 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS=x INPUT_MATCH_SERVER_VERSION=false
 lacks "$d/log" --match-server-version
 lacks "$d/out" matching
 has "$d/output" "version=0.70.0"
+lacks "$d/env" DEVOPSY_RUN_URL
 
 # A key ssh-add refuses: its error in the message, no environment
 # exported.

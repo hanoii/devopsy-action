@@ -1,12 +1,14 @@
 #!/bin/sh
 # Sets up a job to run devopsy against a server, as action.yml's one step:
 # installs the latest devopsy, trusts the server's host keys, loads the
-# key into an ssh-agent, exports DEVOPSY_SERVER, then makes the installed
+# key into an ssh-agent, exports DEVOPSY_SERVER and DEVOPSY_RUN_URL, then
+# makes the installed
 # devopsy the server's release (--match-server-version).
 #
 # Inputs come as INPUT_SSH_KEY, INPUT_SERVER, INPUT_KNOWN_HOSTS and
 # INPUT_MATCH_SERVER_VERSION; the runner's files as GITHUB_ENV,
-# GITHUB_PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY and RUNNER_TEMP.
+# GITHUB_PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY and RUNNER_TEMP; the
+# run's address from GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID.
 # DEVOPSY_ACTION_INSTALL_URL replaces install.sh's address (the tests).
 set -eu
 
@@ -129,10 +131,18 @@ eval "$(ssh-agent -s -a "$sock")" >/dev/null
 if ! printf '%s\n' "$key" | tr -d '\r' | ssh-add - 2>"$tmp/ssh-add.err"; then
 	die "ssh-key is not a private key without a passphrase: $(tr '\n' ' ' <"$tmp/ssh-add.err")"
 fi
+# The run's URL, which devopsy writes into the server's activity log: its
+# lines lead back to the run. None where the runner names no run.
+run_url=
+if [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
+	run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+	export DEVOPSY_RUN_URL="$run_url"
+fi
 {
 	echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
 	echo "SSH_AGENT_PID=$SSH_AGENT_PID"
 	echo "DEVOPSY_SERVER=$server"
+	if [ -n "$run_url" ]; then echo "DEVOPSY_RUN_URL=$run_url"; fi
 } >>"$GITHUB_ENV"
 
 # The server alone is @<server>: in every form, a port's or IPv6's

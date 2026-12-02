@@ -75,6 +75,8 @@ follows.
 - `devopsy` is on the `PATH`, in the run's temporary directory.
 - `DEVOPSY_SERVER` is the `server` input, so `devopsy @prod` needs no
   server in the address.
+- `DEVOPSY_RUN_URL` is the run's URL, which devopsy writes into the
+  server's activity log, so its lines there lead back to the run.
 - `SSH_AUTH_SOCK` and `SSH_AGENT_PID` point at the agent holding the key,
   until the job ends.
 - `~/.ssh/known_hosts` holds the server's host keys.
