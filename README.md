@@ -32,7 +32,9 @@ It runs on Linux and macOS runners. `@v1` follows every 1.x release;
 ## The key
 
 Make a pair for CI and authorize it on the server with `--restricted`
-(commands only: no shell, no pty, no forwarding):
+(no pty, no forwarding, no `~/.ssh/rc`). It still runs any command as
+the user it logs in as, a shell without a pty included, so a leaked key
+is that user:
 
 ```sh
 devopsy --ssh-keys-generate --restricted
