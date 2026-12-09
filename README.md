@@ -36,10 +36,10 @@ Make a pair for CI and authorize it on the server with `--restricted`
 
 ```sh
 devopsy --ssh-keys-generate --restricted
-devopsy @<server> --ssh-keys add ~/.ssh/devopsy-ci.pub --restricted
+devopsy @<server> --ssh-keys add ~/.ssh/devopsy.ci.pub --restricted
 ```
 
-Store `~/.ssh/devopsy-ci` as a secret. The action loads it into an ssh-agent,
+Store `~/.ssh/devopsy.ci` as a secret. The action loads it into an ssh-agent,
 never into a file, so every `ssh` in the job finds it.
 
 ## Host keys
