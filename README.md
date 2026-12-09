@@ -35,7 +35,7 @@ Make a pair for CI and authorize it on the server with `--restricted`
 (commands only: no shell, no pty, no forwarding):
 
 ```sh
-devopsy --ssh-keys-generate
+devopsy --ssh-keys-generate --restricted
 devopsy @<server> --ssh-keys add ~/.ssh/devopsy-ci.pub --restricted
 ```
 
