@@ -32,14 +32,16 @@ It runs on Linux and macOS runners. `@v1` follows every 1.x release;
 ## The key
 
 Make a pair for CI and authorize it on the server with `--restricted`
-(commands only: no shell, no pty, no forwarding):
+(no pty, no forwarding, no `~/.ssh/rc`). It still runs any command as
+the user it logs in as, a shell without a pty included, so a leaked key
+is that user:
 
 ```sh
-devopsy --ssh-keys-generate
-devopsy @<server> --ssh-keys add ~/.ssh/devopsy-ci.pub --restricted
+devopsy --ssh-keys-generate --restricted
+devopsy @<server> --ssh-keys add ~/.ssh/devopsy.ci.pub --restricted
 ```
 
-Store `~/.ssh/devopsy-ci` as a secret. The action loads it into an ssh-agent,
+Store `~/.ssh/devopsy.ci` as a secret. The action loads it into an ssh-agent,
 never into a file, so every `ssh` in the job finds it.
 
 ## Host keys
