@@ -40,7 +40,7 @@ case $only in
 true)
 	# Never a server's inputs ignored: the job would fail later, at its
 	# first devopsy command on the server.
-	[ -z "$key$server$known" ] || die "install-only is true: it takes no ssh-key, server or known-hosts"
+	[ -z "$key$server$known" ] || die "install-only is true: remove ssh-key, server and known-hosts, or remove install-only to use the server"
 	;;
 false)
 	[ -n "$key" ] || die "ssh-key is empty: its secret is not set, or not passed to this run (a pull request from a fork gets none)"

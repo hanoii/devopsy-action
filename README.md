@@ -42,8 +42,8 @@ it to a registry, needs only devopsy:
   - run: devopsy --context-hash app
 ```
 
-It installs the latest devopsy and sets the `version` output, nothing else.
-`ssh-key`, `server` and `known-hosts` are refused with it.
+The action then installs the latest devopsy, and fails if `ssh-key`, `server`
+or `known-hosts` is set.
 
 ## The key
 
@@ -90,7 +90,7 @@ follows.
 
 ## After it
 
-With `install-only`, only the first and the last of these:
+With `install-only`, only the `PATH` and the `version` output are set.
 
 - `devopsy` is on the `PATH`, in the run's temporary directory.
 - `DEVOPSY_SERVER` is the `server` input, so `devopsy @prod` needs no

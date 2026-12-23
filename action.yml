@@ -23,7 +23,7 @@ inputs:
     required: false
     default: "true"
   install-only:
-    description: Only install the latest devopsy, for a job that reaches no server (for example an image's build); ssh-key, server and known-hosts are then refused
+    description: Only install the latest devopsy, for a job that reaches no server (for example an image's build); it fails with ssh-key, server or known-hosts set
     required: false
     default: "false"
 
