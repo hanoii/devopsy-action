@@ -3,10 +3,11 @@
 # installs the latest devopsy, trusts the server's host keys, loads the
 # key into an ssh-agent, exports DEVOPSY_SERVER and DEVOPSY_RUN_URL, then
 # makes the installed
-# devopsy the server's release (--match-server-version).
+# devopsy the server's release (--match-server-version). With install-only,
+# it installs the latest devopsy and nothing else.
 #
-# Inputs come as INPUT_SSH_KEY, INPUT_SERVER, INPUT_KNOWN_HOSTS and
-# INPUT_MATCH_SERVER_VERSION; the runner's files as GITHUB_ENV,
+# Inputs come as INPUT_SSH_KEY, INPUT_SERVER, INPUT_KNOWN_HOSTS,
+# INPUT_MATCH_SERVER_VERSION and INPUT_INSTALL_ONLY; the runner's files as GITHUB_ENV,
 # GITHUB_PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY and RUNNER_TEMP; the
 # run's address from GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID.
 # DEVOPSY_ACTION_INSTALL_URL replaces install.sh's address (the tests).
@@ -26,47 +27,58 @@ key=${INPUT_SSH_KEY:-}
 server=${INPUT_SERVER:-}
 known=${INPUT_KNOWN_HOSTS:-}
 match=${INPUT_MATCH_SERVER_VERSION:-true}
+only=${INPUT_INSTALL_ONLY:-false}
 url=${DEVOPSY_ACTION_INSTALL_URL:-https://raw.githubusercontent.com/hanoii/devopsy-cli/main/install.sh}
 
 # Every check before anything is installed or written.
 case ${RUNNER_OS:-} in
 Windows) die "devopsy runs on Linux and macOS runners, not Windows" ;;
 esac
-[ -n "$key" ] || die "ssh-key is empty: its secret is not set, or not passed to this run (a pull request from a fork gets none)"
-[ -n "$server" ] || die "server is empty: its secret or variable is not set, or not passed to this run (a pull request from a fork gets no secrets)"
 nl='
 '
-case $server in
-*"$nl"* | *' '*) die "server holds a space or a newline: it takes [<user>@]<host>[:<port>]" ;;
-esac
-case $match in
-true | false) ;;
-*) die "match-server-version is \"$match\": it takes true or false" ;;
-esac
+case $only in
+true)
+	# Never a server's inputs ignored: the job would fail later, at its
+	# first devopsy command on the server.
+	[ -z "$key$server$known" ] || die "install-only is true: it takes no ssh-key, server or known-hosts"
+	;;
+false)
+	[ -n "$key" ] || die "ssh-key is empty: its secret is not set, or not passed to this run (a pull request from a fork gets none)"
+	[ -n "$server" ] || die "server is empty: its secret or variable is not set, or not passed to this run (a pull request from a fork gets no secrets)"
+	case $server in
+	*"$nl"* | *' '*) die "server holds a space or a newline: it takes [<user>@]<host>[:<port>]" ;;
+	esac
+	case $match in
+	true | false) ;;
+	*) die "match-server-version is \"$match\": it takes true or false" ;;
+	esac
 
-# The host and port ssh-keyscan asks, from devopsy's forms of a server:
-# [<user>@]<host>[:<port>], an IPv6 address bare or in brackets with a
-# port.
-rest=${server#*@}
-case $rest in
-\[*\]:*)
-	host=${rest%%]*}
-	host=${host#\[}
-	port=${rest##*]:}
+	# The host and port ssh-keyscan asks, from devopsy's forms of a server:
+	# [<user>@]<host>[:<port>], an IPv6 address bare or in brackets with a
+	# port.
+	rest=${server#*@}
+	case $rest in
+	\[*\]:*)
+		host=${rest%%]*}
+		host=${host#\[}
+		port=${rest##*]:}
+		;;
+	\[*\])
+		host=${rest#\[}
+		host=${host%]}
+		port=22
+		;;
+	*:*:*) host=$rest port=22 ;;
+	*:*) host=${rest%:*} port=${rest##*:} ;;
+	*) host=$rest port=22 ;;
+	esac
+	case $port in
+	'' | *[!0-9]*) host= ;;
+	esac
+	[ -n "$host" ] || die "server \"$server\" is not [<user>@]<host>[:<port>]"
 	;;
-\[*\])
-	host=${rest#\[}
-	host=${host%]}
-	port=22
-	;;
-*:*:*) host=$rest port=22 ;;
-*:*) host=${rest%:*} port=${rest##*:} ;;
-*) host=$rest port=22 ;;
+*) die "install-only is \"$only\": it takes true or false" ;;
 esac
-case $port in
-'' | *[!0-9]*) host= ;;
-esac
-[ -n "$host" ] || die "server \"$server\" is not [<user>@]<host>[:<port>]"
 
 tmp=${RUNNER_TEMP:?RUNNER_TEMP is not set}/devopsy-action
 bin=$tmp/bin
@@ -80,6 +92,17 @@ PATH=$bin:$PATH
 echo "$bin" >>"$GITHUB_PATH"
 curl -fsSL --retry 3 -o "$tmp/install.sh" "$url" || die "could not download $url"
 DEVOPSY_INSTALL_DIR=$bin sh "$tmp/install.sh" || die "devopsy's install.sh failed"
+
+# The installed version, as the action's output and in the log.
+report() {
+	version=$(devopsy --version | sed -n '1s/^devopsy //p')
+	echo "version=$version" >>"$GITHUB_OUTPUT"
+	echo "devopsy $version$1"
+}
+if [ "$only" = true ]; then
+	report ""
+	exit 0
+fi
 
 # The server's host keys. Hashed (-H): a line names no host, so it can
 # be pasted from a log that masks the server's secret.
@@ -152,6 +175,4 @@ if [ "$match" = true ]; then
 	devopsy "@$server:" --match-server-version
 fi
 
-version=$(devopsy --version | sed -n '1s/^devopsy //p')
-echo "version=$version" >>"$GITHUB_OUTPUT"
-echo "devopsy $version, for $server"
+report ", for $server"

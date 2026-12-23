@@ -36,6 +36,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # install-only: devopsy for the next steps, and no server.
+      - name: Install only
+        id: only
+        uses: ./
+        with:
+          install-only: true
+      - name: Only devopsy installed
+        run: |
+          devopsy --version | grep -qx "devopsy ${{ steps.only.outputs.version }}"
+          [ -z "${DEVOPSY_SERVER:-}" ]
+
       - name: Server
         id: server
         run: |

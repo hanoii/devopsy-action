@@ -161,7 +161,26 @@ run bad-key 1 INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS=x INPUT_SSH_KEY=BAD
 has "$d/out" "::error title=devopsy-action::ssh-key is not a private key without a passphrase: Error loading key \"(stdin)\": invalid format"
 [ ! -e "$d/env" ] || fail "environment exported"
 
+# install-only: devopsy on the PATH and its version, with no server: no
+# key, host keys, match or environment.
+run install-only 0 INPUT_SSH_KEY= INPUT_INSTALL_ONLY=true
+has "$d/log" "install PATH=$d/tmp/devopsy-action/bin:"
+has "$d/path" "$d/tmp/devopsy-action/bin"
+has "$d/output" "version=0.70.0"
+lacks "$d/log" ssh-
+lacks "$d/log" --match-server-version
+[ ! -e "$d/home/.ssh" ] || fail ".ssh made"
+[ ! -e "$d/env" ] || fail "environment exported"
+
 # Inputs refused before anything is downloaded or written.
+for given in INPUT_SSH_KEY=KEY INPUT_SERVER=vm1 INPUT_KNOWN_HOSTS=false; do
+	run "install-only-${given%%=*}" 1 INPUT_SSH_KEY= INPUT_INSTALL_ONLY=true "$given"
+	has "$d/out" "::error title=devopsy-action::install-only is true"
+	lacks "$d/log" curl
+done
+run bad-install-only 1 INPUT_SERVER=vm1 INPUT_INSTALL_ONLY=yes
+has "$d/out" "::error title=devopsy-action::install-only is \"yes\": it takes true or false"
+lacks "$d/log" curl
 run no-key 1 INPUT_SERVER=vm1 INPUT_SSH_KEY=
 has "$d/out" "::error title=devopsy-action::ssh-key is empty"
 lacks "$d/log" curl

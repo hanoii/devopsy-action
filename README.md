@@ -24,10 +24,26 @@ It runs on Linux and macOS runners. `@v1` follows every 1.x release;
 
 | Input | | |
 |---|---|---|
-| `ssh-key` | required | A private key the server's deploy user accepts, without a passphrase. |
-| `server` | required | The server as devopsy takes it, `[<user>@]<host>[:<port>]` (for example `devopsy@203.0.113.7:5369`). |
+| `ssh-key` | required, except with `install-only` | A private key the server's deploy user accepts, without a passphrase. |
+| `server` | required, except with `install-only` | The server as devopsy takes it, `[<user>@]<host>[:<port>]` (for example `devopsy@203.0.113.7:5369`). |
 | `known-hosts` | `""` | The server's host keys, as `ssh-keyscan` prints them. Empty fails, `false` accepts whatever answers. |
 | `match-server-version` | `true` | Make the installed devopsy the server's version; `false` keeps the latest. |
+| `install-only` | `false` | `true` only installs the latest devopsy, for a job that reaches no server. |
+
+## Without a server
+
+A job that reaches no server, for example one that builds an image and pushes
+it to a registry, needs only devopsy:
+
+```yaml
+  - uses: hanoii/devopsy-action@v1
+    with:
+      install-only: true
+  - run: devopsy --context-hash app
+```
+
+It installs the latest devopsy and sets the `version` output, nothing else.
+`ssh-key`, `server` and `known-hosts` are refused with it.
 
 ## The key
 
@@ -73,6 +89,8 @@ devopsy, upgrade the server (`devopsy @<server> --upgrade`), and CI
 follows.
 
 ## After it
+
+With `install-only`, only the first and the last of these:
 
 - `devopsy` is on the `PATH`, in the run's temporary directory.
 - `DEVOPSY_SERVER` is the `server` input, so `devopsy @prod` needs no

@@ -95,6 +95,7 @@ devopsy-action is a GitHub Action that sets up a job to run [devopsy](https://gi
 - `known-hosts` empty fails with the scanned keys and their fingerprints in the log and the job's summary, and `false` accepts them with a warning on every run: an unchecked host key is never the default, and skipping the check stays visible in the workflow and its runs.
 - Scanned host keys are hashed (`ssh-keyscan -H`): a server kept in a secret is masked in the log, and an unhashed line would hold it.
 - devopsy, the agent's socket and the action's files go in `$RUNNER_TEMP`; only `~/.ssh/known_hosts` is written outside it: a self-hosted runner keeps nothing else.
+- `install-only` is an input a workflow sets, never inferred from an empty `ssh-key` and `server`: secrets missing from a run would otherwise pass as a job that needs no server.
 - The key lives in an ssh-agent, never in a file.
 - The action only sets the job up; what a workflow does with devopsy (releases, URLs, comments) is the workflow's.
 - devopsy comes from devopsy-cli's `install.sh`, from its `main`.
