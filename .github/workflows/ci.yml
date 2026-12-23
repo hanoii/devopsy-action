@@ -25,13 +25,13 @@ jobs:
             setup.sh test/setup_test.sh test/sshd/entrypoint.sh
 
   # The action itself, against a server in a container: sshd and the
-  # oldest devopsy a match goes back to (devopsy's matchFloor), which
-  # --match-server-version brings the runner's to.
+  # oldest devopsy a match goes back to, which --match-server-version
+  # brings the runner's to. When that is the latest too, the match
+  # changes nothing and the job still passes.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SERVER_VERSION: 0.93.0
       SERVER: devopsy@127.0.0.1:2222
     steps:
       - uses: actions/checkout@v5
@@ -46,6 +46,14 @@ jobs:
         run: |
           devopsy --version | grep -qx "devopsy ${{ steps.only.outputs.version }}"
           [ -z "${DEVOPSY_SERVER:-}" ]
+
+      # SERVER_VERSION, for the next steps, from the latest devopsy.
+      - name: The oldest version a match goes back to
+        run: |
+          said=$(devopsy --version --json)
+          v=$(printf '%s\n' "$said" | jq -r '.match_server_version_oldest // empty')
+          [ -n "$v" ] || { echo "::error::devopsy --version --json has no match_server_version_oldest: $(printf '%s' "$said" | tr '\n' ' ')"; exit 1; }
+          echo "SERVER_VERSION=$v" >>"$GITHUB_ENV"
 
       - name: Server
         id: server
